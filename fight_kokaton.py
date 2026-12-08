@@ -5,8 +5,9 @@ import time
 import pygame as pg
 
 
-WIDTH = 1100  # ゲームウィンドウの幅
-HEIGHT = 650  # ゲームウィンドウの高さ
+WIDTH = 1100      # ゲームウィンドウの幅
+HEIGHT = 650      # ゲームウィンドウの高さ
+NUM_OF_BOMBS = 10  # 爆弾の数
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -146,9 +147,11 @@ def main():
     bg_img = pg.image.load("fig/pg_bg.jpg")
     bird = Bird((300, 200))
     bomb = Bomb((255, 0, 0), 10)
+    bombs = [Bomb((255, 0, 0), 10) for i in range(NUM_OF_BOMBS)] 
     beam = None                                             # ゲーム初期化時にはビームは存在しない
     clock = pg.time.Clock()
     tmr = 0
+
     while True:
         for event in pg.event.get():
             if event.type == pg.QUIT:
@@ -157,25 +160,28 @@ def main():
                 beam = Beam(bird)            
         screen.blit(bg_img, [0, 0])
 
-        if bomb is not None:                                # Beam と Bombが衝突して消滅し、こうかとんが喜ぶ
-            if beam is not None:
-                if beam.rct.colliderect(bomb.rct):                    
-                    beam = None
-                    bomb = None
-                    bird.change_img(9,screen)              
+        for i in range(len(bombs)):     
+            if bombs[i] is not None:                       # Noneチェック(爆弾)
+                if beam is not None:                       # Noneチェック(ビーム)
+                    if beam.rct.colliderect(bombs[i].rct): # 爆弾とビームが衝突 → 爆弾とビームが消える
+                        beam = None
+                        bombs[i] = None
+                        bird.change_img(9,screen)              
 
-        if bomb is not None:
-            if bird.rct.colliderect(bomb.rct):              # ゲームオーバー時に，こうかとん画像を切り替え，1秒間表示させる
-                bird.change_img(8, screen)
-                pg.display.update()
-                time.sleep(1)
-                return            
+            if bombs[i] is not None:                       # Noneチェック(爆弾)
+                if bird.rct.colliderect(bombs[i].rct):     # こうかとんと爆弾が衝突 → ゲームオーバー(こうかとん画像を切り替え，1秒間表示させる)
+                    bird.change_img(8, screen)
+                    pg.display.update()
+                    time.sleep(1)
+                    return         
+
+        bombs = [bomb for bomb in bombs if bomb is not None]   # 爆弾リストの更新(消えた爆弾を除外)
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
         if beam is not None:
             beam.update(screen)
-        if bomb is not None:
+        for bomb in bombs:
             bomb.update(screen)
         pg.display.update()
         tmr += 1
