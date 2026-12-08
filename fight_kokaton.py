@@ -2,6 +2,7 @@ import os
 import random
 import sys
 import time
+import math
 import pygame as pg
 
 
@@ -27,7 +28,7 @@ def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
 
 class Bird:
     """
-    ゲームキャラクター（こうかとん）に関するクラス
+    ゲームキャラクター（こうかとん）に関するクラス(追加機能4で改良)
     """
     delta = {  # 押下キーと移動量の辞書
         pg.K_UP: (0, -5),
@@ -56,6 +57,7 @@ class Bird:
         self.img = __class__.imgs[(+5, 0)]
         self.rct: pg.Rect = self.img.get_rect()
         self.rct.center = xy
+        self.dire = (+5,0) #こうかとんの向き
 
     def change_img(self, num: int, screen: pg.Surface):
         """
@@ -82,23 +84,29 @@ class Bird:
             self.rct.move_ip(-sum_mv[0], -sum_mv[1])
         if not (sum_mv[0] == 0 and sum_mv[1] == 0):
             self.img = __class__.imgs[tuple(sum_mv)]
+        if sum_mv != [0,0]:     #self.direを更新(追加機能4)
+            self.dire = sum_mv
         screen.blit(self.img, self.rct)
-
 
 class Beam:
     """
-    こうかとんが放つビームに関するクラス
+    こうかとんが放つビームに関するクラス(追加機能4で改良)
     """
     def __init__(self, bird:"Bird"):
         """
         ビーム画像Surfaceを生成する
         引数 bird：ビームを放つこうかとん（Birdインスタンス）
         """
+        self.vx, self.vy = bird.dire #こうかとんの向きを代入
+        theta = math.atan2(-self.vy,self.vx) #θに変換
+        degree = math.degrees(theta)
+
         self.img = pg.image.load(f"fig/beam.png")
+        self.img = pg.transform.rotozoom(self.img, degree, 1.0)  # 回転
         self.rct = self.img.get_rect()
-        self.rct.centery = bird.rct.centery
-        self.rct.left = bird.rct.right
-        self.vx, self.vy = +5, 0
+        self.rct.centerx = bird.rct.centerx + bird.rct.width * self.vx / 5
+        self.rct.centery = bird.rct.centery + bird.rct.height * self.vy / 5
+
 
     def update(self, screen: pg.Surface):
         """
@@ -108,7 +116,6 @@ class Beam:
         if check_bound(self.rct) == (True, True):
             self.rct.move_ip(self.vx, self.vy)
             screen.blit(self.img, self.rct)    
-
 
 class Bomb:
     """
