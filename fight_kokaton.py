@@ -7,7 +7,7 @@ import pygame as pg
 
 WIDTH = 1100      # ゲームウィンドウの幅
 HEIGHT = 650      # ゲームウィンドウの高さ
-NUM_OF_BOMBS = 10  # 爆弾の数
+NUM_OF_BOMBS = 5  # 爆弾の数
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -169,8 +169,9 @@ def main():
     bird = Bird((300, 200))
     bomb = Bomb((255, 0, 0), 10)
     bombs = [Bomb((255, 0, 0), 10) for i in range(NUM_OF_BOMBS)] 
-    beam = None                                             # ゲーム初期化時にはビームは存在しない
-    score = Score()         #scoreインスタンス生成(追加機能1)
+    beam = None             # ゲーム初期化時にはビームは存在しない
+    score = Score()         # scoreインスタンス生成(追加機能1)
+    multibeam = []              # Beamインスタンスを格納するリスト(追加機能2)
     clock = pg.time.Clock()
     tmr = 0
 
@@ -180,32 +181,35 @@ def main():
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:   # スペースキー押下でBeamクラスのインスタンス生成
                 beam = Beam(bird)            
+                multibeam.append(beam)                                 #multibeamリストにappend(追加機能2)
         screen.blit(bg_img, [0, 0])
 
-        for i in range(len(bombs)):     
-            if bombs[i] is not None:                       # Noneチェック(爆弾)
-                if beam is not None:                       # Noneチェック(ビーム)
-                    if beam.rct.colliderect(bombs[i].rct): # 爆弾とビームが衝突 → 爆弾とビームが消える
-                        beam = None
+        for i in range(len(bombs)):
+            for j in range(len(multibeam)):
+                if (bombs[i] is not None) and (multibeam[j] is not None):  # Noneチェック(爆弾・ビーム)
+                    if multibeam[j].rct.colliderect(bombs[i].rct):     # 爆弾とビームが衝突 → 爆弾とビームが消える
+                        multibeam[j] = None                            # beamが消える(追加機能2)
                         bombs[i] = None
-                        bird.change_img(9,screen)          #こうかとんが喜ぶ    
-                        score.score += 1                   #スコア+1(追加機能1)
+                        bird.change_img(9,screen)                      # こうかとんが喜ぶ
+                        score.score += 1                               # スコア+1(追加機能1)
 
-            if bombs[i] is not None:                       # Noneチェック(爆弾)
-                if bird.rct.colliderect(bombs[i].rct):     # こうかとんと爆弾が衝突 → ゲームオーバー(こうかとん画像を切り替え，1秒間表示させる)
+            if bombs[i] is not None:                                   # Noneチェック(爆弾)
+                if bird.rct.colliderect(bombs[i].rct):                 # こうかとんと爆弾が衝突 → ゲームオーバー(こうかとん画像を切り替え，1秒間表示させる)
                     bird.change_img(8, screen)
                     fonto = pg.font.Font(None, 80)
                     txt = fonto.render("Game Over", True, (255, 0, 0))
                     screen.blit(txt, [WIDTH//2-150, HEIGHT//2])
                     pg.display.update()
                     time.sleep(1)
-                    return            
+                    return
 
-        bombs = [bomb for bomb in bombs if bomb is not None]   # 爆弾リストの更新(消えた爆弾を除外)
+        bombs = [bomb for bomb in bombs if bomb is not None]           # 爆弾リストの更新(消えた爆弾を除外)
+        multibeam = [beam for beam in multibeam                        # multibeamの更新(追加機能2)
+                     if (beam is not None) and (check_bound(beam.rct) == (True, True))] # 画面外に出たビームを削除(追加機能2)       
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
-        if beam is not None:
+        for beam in multibeam:
             beam.update(screen)
         for bomb in bombs:
             bomb.update(screen)
