@@ -153,12 +153,15 @@ class Score:
     スコア表示に関するクラス(追加機能1)
     """
     def __init__(self):
+        """
+        スコアの文字列Surfaceを生成する
+        """
         self.fonto = pg.font.Font(None, 50)
         self.color = (0, 0, 255)
         self.score = 0
         self.img = self.fonto.render(f"Score:{self.score}", 0, self.color)
         self.rct = self.img.get_rect()
-        self.rct.center = 100, HEIGHT-50 # ←フォントサイズが50なので高さ-50の座標に措く
+        self.rct.center = 100, HEIGHT-50 # 画面左下(横座標：100，縦座標：画面下部から50)
 
     def update(self, screen: pg.Surface):
         """
@@ -185,7 +188,7 @@ class Explosion:
 
     def update(self, screen: pg.Surface):
         """
-        爆弾のSurfaceを交互に切り替える
+        爆発のSurfaceを交互に切り替える
         引数 screen：画面Surface
         """
         self.life -= 1
