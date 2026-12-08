@@ -143,7 +143,7 @@ class Bomb:
 
 class Score:
     """
-    スコア表示に関するクラス
+    スコア表示に関するクラス(追加機能1)
     """
     def __init__(self):
         self.fonto = pg.font.Font(None, 50)
@@ -160,7 +160,35 @@ class Score:
         """
         self.img = self.fonto.render(f"Score:{self.score}", 0, self.color)
         screen.blit(self.img, self.rct)
-        
+
+class Explosion:
+    """
+    爆発エフェクトに関するクラス(追加機能3)
+    """
+    def __init__(self, xy: tuple[int, int], life: int):
+        """
+        引数1 xy  ：爆発した爆弾の座標タプル
+        引数2 life：表示時間
+        """
+        img = pg.image.load("fig/explosion.gif")
+        self.imgs = [img, pg.transform.flip(img, True, True)]  # [元画像, 上下左右にflipした画像]
+        self.rct = img.get_rect()
+        self.rct.center = xy
+        self.life = life
+
+    def update(self, screen: pg.Surface):
+        """
+        爆弾のSurfaceを交互に切り替える
+        引数 screen：画面Surface
+        """
+        self.life -= 1
+        if (self.life > 0):
+            if ((self.life // 10) % 2 == 0):  # 10フレームごとに画像を切り替える
+                self.img = self.imgs[0]
+            else:
+                self.img = self.imgs[1]
+            screen.blit(self.img, self.rct)
+
 
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
@@ -171,7 +199,8 @@ def main():
     bombs = [Bomb((255, 0, 0), 10) for i in range(NUM_OF_BOMBS)] 
     beam = None             # ゲーム初期化時にはビームは存在しない
     score = Score()         # scoreインスタンス生成(追加機能1)
-    multibeam = []              # Beamインスタンスを格納するリスト(追加機能2)
+    multibeam = []          # Beamインスタンスを格納するリスト(追加機能2)
+    explosions = []         # Explosionインスタンス用のリスト(追加機能3)
     clock = pg.time.Clock()
     tmr = 0
 
@@ -189,6 +218,7 @@ def main():
                 if (bombs[i] is not None) and (multibeam[j] is not None):  # Noneチェック(爆弾・ビーム)
                     if multibeam[j].rct.colliderect(bombs[i].rct):     # 爆弾とビームが衝突 → 爆弾とビームが消える
                         multibeam[j] = None                            # beamが消える(追加機能2)
+                        explosions.append(Explosion(bombs[i].rct.center, 50))  # Explosionインスタンスをappend(追加機能3)
                         bombs[i] = None
                         bird.change_img(9,screen)                      # こうかとんが喜ぶ
                         score.score += 1                               # スコア+1(追加機能1)
@@ -205,7 +235,8 @@ def main():
 
         bombs = [bomb for bomb in bombs if bomb is not None]           # 爆弾リストの更新(消えた爆弾を除外)
         multibeam = [beam for beam in multibeam                        # multibeamの更新(追加機能2)
-                     if (beam is not None) and (check_bound(beam.rct) == (True, True))] # 画面外に出たビームを削除(追加機能2)       
+                     if (beam is not None) and (check_bound(beam.rct) == (True, True))] # 画面外に出たビームを削除(追加機能2)
+        explosions = [explosion for explosion in explosions if (explosion.life > 0)]  # explosionsリスト更新(追加機能3)
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
@@ -213,6 +244,8 @@ def main():
             beam.update(screen)
         for bomb in bombs:
             bomb.update(screen)
+        for explosion in explosions:
+            explosion.update(screen)
         score.update(screen)        # スコア描画(追加機能1)
         pg.display.update()
         tmr += 1
